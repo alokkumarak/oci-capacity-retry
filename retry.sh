@@ -14,7 +14,7 @@ SHAPE="VM.Standard.A1.Flex"
 
 BASE_SLEEP=30      # seconds between ordinary "Out of host capacity" retries
 RATE_LIMIT_SLEEP=180 # seconds to back off after a TooManyRequests response
-MAX_RUNTIME=820    # ~13.5 minutes; stay safely under the 15-minute cron cadence
+MAX_RUNTIME=600    # 10 minutes; leaves buffer under the 14-minute job timeout for setup overhead
 
 STATUS_FILE="STATUS.md"
 
