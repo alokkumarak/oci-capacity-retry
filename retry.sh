@@ -114,6 +114,18 @@ $(echo "$result" | grep -E '"id"|"lifecycle-state"|"display-name"')
   done
 }
 
+disable_self() {
+  if [ -z "${GH_TOKEN:-}" ] || [ -z "${GH_REPOSITORY:-}" ]; then
+    log "No GH_TOKEN/GH_REPOSITORY set — skipping self-disable (disable the workflow manually)."
+    return
+  fi
+  log "Disabling this workflow via the GitHub API so it stops firing on its cron schedule."
+  curl -s -o /dev/null -w "disable_http_code=%{http_code}\n" -X PUT \
+    -H "Authorization: Bearer $GH_TOKEN" \
+    -H "Accept: application/vnd.github+json" \
+    "https://api.github.com/repos/${GH_REPOSITORY}/actions/workflows/${GH_WORKFLOW_FILE}/disable"
+}
+
 main() {
   write_status "Run in progress — attempting node1, then node2." "run started"
 
@@ -121,8 +133,9 @@ main() {
     if node_live "$NODE1_NAME"; then
       if try_until_timeout "$NODE2_NAME"; then
         if node_live "$NODE2_NAME"; then
-          write_status "Both **$NODE1_NAME** and **$NODE2_NAME** are live. Capacity sniping complete — you can disable this workflow now." "both nodes live"
+          write_status "Both **$NODE1_NAME** and **$NODE2_NAME** are live. Capacity sniping complete — this workflow has disabled itself." "both nodes live"
           log "Both nodes live. Done."
+          disable_self
           exit 0
         fi
       fi

@@ -9,6 +9,10 @@ concurrency:
   group: oci-sniper
   cancel-in-progress: false
 
+permissions:
+  contents: write
+  actions: write
+
 jobs:
   retry:
     runs-on: ubuntu-latest
@@ -53,6 +57,9 @@ jobs:
           IMAGE_ID: ${{ vars.OCI_IMAGE_ID }}
           SUBNET_ID: ${{ vars.OCI_SUBNET_ID }}
           SSH_PUB_KEY_FILE: /tmp/qa-node-key.pub
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPOSITORY: ${{ github.repository }}
+          GH_WORKFLOW_FILE: sniper.yml
         run: |
           chmod +x retry.sh
           ./retry.sh
