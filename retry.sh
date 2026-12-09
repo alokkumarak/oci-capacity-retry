@@ -72,9 +72,15 @@ node_live() {
 
 try_until_timeout() {
   local name="$1"
-  local start
-  start=$(date +%s)
+  local now remaining sleep_time
   while true; do
+    now=$(date +%s)
+    if [ "$now" -ge "$DEADLINE" ]; then
+      log "Timeout budget for this run reached; next run will continue."
+      return 1
+    fi
+    remaining=$(( DEADLINE - now ))
+
     if node_live "$name"; then
       log "$name already exists and is live — skipping launch."
       return 0
@@ -85,7 +91,6 @@ try_until_timeout() {
 
     if echo "$result" | grep -q '"lifecycle-state"'; then
       log "SUCCESS: $name launched."
-      ip=$(echo "$result" | grep -A2 '"public-ip"' | head -1 || true)
       write_status "**$name** launched successfully.
 
 \`\`\`
@@ -95,22 +100,23 @@ $(echo "$result" | grep -E '"id"|"lifecycle-state"|"display-name"')
     fi
 
     if echo "$result" | grep -qi "TooManyRequests"; then
-      log "Rate limited by OCI — backing off ${RATE_LIMIT_SLEEP}s."
-      sleep "$RATE_LIMIT_SLEEP"
+      sleep_time="$RATE_LIMIT_SLEEP"
+      log "Rate limited by OCI — backing off ${sleep_time}s."
     elif echo "$result" | grep -qi "Out of host capacity"; then
-      log "Out of host capacity — retrying in ${BASE_SLEEP}s."
-      sleep "$BASE_SLEEP"
+      sleep_time="$BASE_SLEEP"
+      log "Out of host capacity — retrying in ${sleep_time}s."
     else
-      log "Unexpected response, retrying in ${BASE_SLEEP}s:"
+      sleep_time="$BASE_SLEEP"
+      log "Unexpected response, retrying in ${sleep_time}s:"
       echo "$result"
-      sleep "$BASE_SLEEP"
     fi
 
-    now=$(date +%s)
-    if [ $(( now - start )) -ge "$MAX_RUNTIME" ]; then
-      log "Timeout for this run reached; next scheduled run will continue."
-      return 1
+    # Never sleep past this run's remaining budget — avoids being killed by
+    # the job's own timeout-minutes instead of exiting cleanly on our own.
+    if [ "$sleep_time" -gt "$remaining" ]; then
+      sleep_time="$remaining"
     fi
+    sleep "$sleep_time"
   done
 }
 
@@ -127,6 +133,7 @@ disable_self() {
 }
 
 main() {
+  DEADLINE=$(( $(date +%s) + MAX_RUNTIME ))
   write_status "Run in progress — attempting node1, then node2." "run started"
 
   if try_until_timeout "$NODE1_NAME"; then
