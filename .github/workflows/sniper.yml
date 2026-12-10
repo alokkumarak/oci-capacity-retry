@@ -2,7 +2,10 @@ name: OCI capacity sniper
 
 on:
   schedule:
-    - cron: "*/15 * * * *"
+    # Offset from the round 15-min marks (:00/:15/:30/:45), which GitHub's own
+    # docs warn are peak-congestion times where scheduled triggers can be
+    # delayed or dropped entirely.
+    - cron: "7,22,37,52 * * * *"
   workflow_dispatch: {}
 
 concurrency:
