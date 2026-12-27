@@ -1,5 +1,5 @@
 # OCI capacity-retry status
 
-Last updated: 2026-12-27 09:24:58 UTC
+Last updated: 2026-12-27 16:37:01 UTC
 
 Run in progress — attempting node1, then node2.
